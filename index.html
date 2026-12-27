@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Same ballots</title>
+<meta name="description" content="An interactive election simulator. Watch 17,835 voters elect different winners as the counting rules change. A student-led project.">
+<meta property="og:title" content="Same ballots, different winners">
+<meta property="og:description" content="Eleven ways to count the same votes, from the White House to the Capitol. A student-led project.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://lilyseidel.github.io/election-simulator/">
+<meta name="theme-color" content="#eceeef">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23101315'/%3E%3Cpath d='M7 25V15M13 25V7M19 25V19M25 25V11' stroke-width='4' stroke='%23fff'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,100..900&family=Geist:wght@400..700&display=swap">
+<style>
+/* Plan: a white architect's model in soft light. Colour means a candidate and nothing else.
+   Anybody is the instrument: its width axis carries the numbers. Geist stays quiet. No boxes. */
+:root{color-scheme:light;--bg:#eceeef;--ink:#101315;--soft:#5a6268;--hair:#10131526;--big:Anybody,"Arial Black",Arial,sans-serif}
+.night{--ink:#fff;--soft:#a3a9ae;--hair:#ffffff33}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--big);font-weight:800;line-height:1;margin:0}
+p{margin:0}button,input{font:inherit;color:inherit}[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+#view{position:fixed;inset:0;width:100%;height:100lvh;display:block;z-index:1;touch-action:pan-y;cursor:grab}
+#view:active{cursor:grabbing}
+#head,#word{position:fixed;z-index:0;left:0;right:0;white-space:nowrap;user-select:none;-webkit-user-select:none}
+#head{top:74px;padding:0 max(20px,2.4vw);font-size:clamp(44px,9vw,150px);line-height:1;letter-spacing:-.01em}
+#head span{display:block;transform-origin:0 50%;width:max-content}
+#head i{font-style:normal;display:inline-block}
+#word{font:800 100px/.9 var(--big);will-change:transform;opacity:0}
+#word span{position:absolute;transform-origin:0 0}
+#tags{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:2}
+main{position:relative;z-index:3;pointer-events:none}
+main .side,main .strip,main .lead,main #notes{pointer-events:auto}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{position:fixed;z-index:6;inset:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:8px max(20px,2.4vw);pointer-events:none}
+header a{color:var(--ink);text-decoration:none;pointer-events:auto;line-height:44px}
+header .name{font:800 17px/44px var(--big)}
+header .who-by{display:flex;align-items:baseline;gap:14px}header .led{font-size:15px;color:var(--soft)}header .led:hover{color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+header nav{display:flex;gap:clamp(14px,2.2vw,30px);font-size:15px}
+header nav a{color:var(--soft);white-space:nowrap}
+header nav a:hover{color:var(--ink)}
+header nav a[aria-current]{color:var(--ink);font-weight:650;box-shadow:inset 0 -2px var(--ink)}
+</style>
+</head>
+<body>
+<h1 id="head" aria-label="Same ballots, different winners"><span>Same ballots,</span><span>different winners</span></h1>
+<div id="word" aria-hidden="true"><span></span></div>
+<canvas id="view" aria-hidden="true"></canvas>
+<div id="tags"></div>
+<header id="top">
+  <div class="who-by"><a class="name" href="#start">Same ballots</a><a class="led" href="#about">A student-led project</a></div>
+  <nav aria-label="Stops on the walk"><a href="#voters">Voters</a><a href="#white-house">One seat</a><a href="#capitol">435 seats</a><a href="#compare">Compare</a><a href="#about">About</a></nav>
+</header>
+<main>
+
+<style>
+section{position:relative}
+#start{height:150svh}
+.lead{position:sticky;top:calc(100svh - 96px);display:flex;justify-content:space-between;align-items:center;gap:24px;padding:0 max(20px,2.4vw);height:72px}
+.lead p{font-size:17px;max-width:44ch;line-height:1.4}
+.go{flex:none;display:inline-block;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:600;padding:0 26px;line-height:50px;border-radius:25px}
+.go:hover{box-shadow:0 0 0 4px var(--bg),0 0 0 6px var(--ink)}
+</style>
+<section id="start"><div class="lead"><p><b>A student-led project.</b> 17,835 voters, eleven ways to count them. Point at the model, tap it, or drag to turn it.</p><a class="go" href="#voters">Meet the voters</a></div></section>
+
+<style>
+.stop{height:210svh}
+.hold{position:sticky;top:0;height:100svh;min-height:660px;pointer-events:none}
+.hold::before{content:"";position:absolute;inset:0 auto 0 0;width:calc(max(20px,2.4vw) + 380px);background:linear-gradient(90deg,var(--bg) 84%,transparent);opacity:.95}
+.hold::after{content:"";position:absolute;inset:auto 0 0;height:var(--foot,212px);background:linear-gradient(0deg,var(--bg) 70%,transparent)}
+#capitol .hold{--foot:262px}
+.side,.strip{z-index:1}
+.side{position:absolute;left:max(20px,2.4vw);top:78px;width:330px;display:grid;gap:15px}
+.side h2{font-size:15px;font-family:Geist,system-ui,sans-serif;font-weight:500;color:var(--soft);line-height:1.4}
+.side p{font-size:15px;line-height:1.45;max-width:36ch}
+.menu{display:grid;justify-items:start}
+.menu button{background:none;border:0;padding:0;text-align:left;cursor:pointer;font:600 25px/38px var(--big);font-stretch:75%;color:#737b81;white-space:nowrap;transition:font-stretch .28s,font-weight .28s,color .15s}
+.menu button:hover{color:var(--ink);font-stretch:92%}
+.menu button[aria-pressed=true]{color:var(--ink);font-weight:850;font-stretch:112%}
+.night .menu button{color:#8e959a}.night .menu button[aria-pressed=true],.night .menu button:hover{color:#fff}
+.dial{display:grid;font-size:14px;font-weight:500}
+.dial span{display:flex;justify-content:space-between;gap:12px}
+.dial output{color:var(--soft);font-weight:400}
+input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:34px;background:none;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--ink)}
+input[type=range]::-moz-range-track{height:2px;background:var(--ink)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-11px;border-radius:50%;background:var(--ink);border:0;box-shadow:0 0 0 4px var(--bg)}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--ink);border:0;box-shadow:0 0 0 4px var(--bg)}
+.tools{display:flex;flex-wrap:wrap;gap:2px 20px;font-size:15px;font-weight:600}
+.tools button{background:none;border:0;padding:0;line-height:40px;cursor:pointer;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
+.tools button:hover:not(:disabled){text-decoration-thickness:3px}
+.tools button:disabled{opacity:.35;cursor:default}
+.strip{position:absolute;left:max(20px,2.4vw);right:max(20px,2.4vw);bottom:14px}
+.type{display:flex;overflow:hidden;font-family:var(--big);font-weight:850;line-height:.86}
+.cell{flex:none;overflow:hidden;cursor:pointer;border-top:2px solid var(--c);padding-top:7px;position:relative}
+.cell em{line-height:1.06;font-style:normal;display:block;white-space:nowrap;transform-origin:0 0;color:var(--c);width:max-content}
+.cell small{display:block;font:500 14px/22px Geist,system-ui,sans-serif;color:var(--ink);white-space:nowrap;padding-top:2px}
+</style>
+<section id="voters" class="stop"><div class="hold">
+  <div class="side">
+    <h2>Every dot is a voter, choosing whoever stands closest</h2>
+    <div class="menu" id="scenes" role="group" aria-label="Electorate"></div>
+    <p id="scene-note"></p>
+    <p><b>Drag a candidate</b> to win voters over. <b>Tap the lawn</b> to gather a new crowd there.</p>
+    <label class="dial" for="divide"><span>How divided are they? <output id="divide-o"></output></span><input id="divide" type="range" min="0" max="1.6" step="0.05" value="1"></label>
+    <div class="tools"><button id="undo">Undo</button><button id="add">Add candidate</button><button id="drop">Remove one</button><button id="again">Reshuffle</button></div>
+  </div>
+  <div class="strip"><div class="type" id="first" role="list" aria-label="First choices"></div></div>
+</div></section>
+
+<style>
+.turn{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:500}
+.turn button{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--ink);background:none;cursor:pointer;font-size:18px;line-height:1}
+.turn button:hover:not(:disabled){background:var(--ink);color:var(--bg)}
+.turn button:disabled{opacity:.3;cursor:default}
+.turn span{min-width:150px;text-align:center}
+</style>
+<section id="white-house" class="stop"><div class="hold">
+  <div class="side">
+    <h2>One seat. Choose how to fill it</h2>
+    <div class="menu" id="one" role="group" aria-label="Rule for one seat"></div>
+    <p id="one-how"></p>
+    <div class="turn" id="turn"><button id="back" aria-label="Earlier round">‹</button><span id="round"></span><button id="next" aria-label="Later round">›</button></div>
+    <p id="one-note" aria-live="polite"></p>
+    <label class="dial" for="reach" id="reach-box"><span>How easily do voters approve? <output id="reach-o"></output></span><input id="reach" type="range" min="0.1" max="1.1" step="0.05" value="0.45"></label>
+  </div>
+  <div class="strip"><div class="type" id="one-rows" role="list" aria-label="Count"></div></div>
+</div></section>
+
+<section id="avenue" style="height:190svh"><h2 style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden">A president is one person. The House is 435.</h2></section>
+
+<style>
+.facts{display:grid;grid-template-columns:auto auto;justify-content:start;gap:4px 30px}
+.facts strong{font:850 34px/1 var(--big);font-stretch:90%;display:block}
+.facts span{font-size:14px;line-height:1.35;display:block;max-width:17ch;color:var(--soft);margin-top:4px}
+.cap{font-size:14px;color:var(--soft);display:block;padding-bottom:4px}
+</style>
+<section id="capitol" class="stop"><div class="hold">
+  <div class="side">
+    <h2>435 seats. Same voters</h2>
+    <div class="menu" id="many" role="group" aria-label="Rule for 435 seats"></div>
+    <p id="many-how"></p>
+    <p id="many-win" aria-live="polite" style="font-weight:600"></p>
+    <div class="facts"><div><strong id="heard"></strong><span>of voters helped elect someone</span></div><div><strong id="gap"></strong><span>gap between votes and seats</span></div></div>
+    <label class="dial" for="sort" id="sort-box"><span>Do similar voters live together? <output id="sort-o"></output></span><input id="sort" type="range" min="0" max="1" step="0.05" value="0.35"></label>
+    <label class="dial" for="bar" id="bar-box"><span>Smallest share that wins seats <output id="bar-o"></output></span><input id="bar" type="range" min="0" max="15" step="1" value="5"></label>
+  </div>
+  <div class="strip"><span class="cap">Votes, then seats</span><div class="type thin" id="votes-row" role="list" aria-label="Votes"></div><div class="type" id="many-rows" role="list" aria-label="Seats"></div></div>
+</div></section>
+
+<style>
+#compare .side{width:390px;gap:9px}
+#compare .menu button{font-size:18px;line-height:32px;display:grid;grid-template-columns:225px 1fr;width:390px;align-items:center}
+#compare .menu button[aria-pressed=true]{font-stretch:88%}
+.menu .who{color:var(--c);font-weight:800;font-stretch:90%}
+.stack{display:flex;height:9px;position:relative}.stack i{background:var(--c)}
+.stack u{position:absolute;left:50%;top:-5px;bottom:-5px;border-left:2px solid var(--ink)}
+#compare .cap{margin-top:8px;padding:0}
+#compare .hold::before{width:calc(max(20px,2.4vw) + 420px)}
+</style>
+<section id="compare" class="stop"><div class="hold">
+  <div class="side">
+    <p id="sum-note"></p>
+    <div><span class="cap">One seat</span><div class="menu" id="res-one"></div></div>
+    <div><span class="cap">435 seats. The line marks half</span><div class="menu" id="res-many"></div></div>
+    <div class="tools"><button id="copy">Copy these results</button><button id="revisit">Change the voters</button></div>
+  </div>
+  <div class="strip"><div class="type" id="final" role="list" aria-label="Result"></div></div>
+</div></section>
+
+<style>
+#notes{background:#000;color:var(--ink);padding:clamp(56px,8vw,120px) max(20px,2.4vw) 40px;z-index:4}
+#notes h2{font-size:clamp(34px,6vw,84px);font-stretch:120%;letter-spacing:-.01em;margin-bottom:36px;max-width:14ch}
+.rules{display:grid;margin-bottom:110px;border-top:1px solid var(--hair)}
+.rules div{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1.2fr) minmax(0,.8fr);gap:8px 32px;align-items:baseline;border-bottom:1px solid var(--hair);padding:14px 0}
+.rules h3{font-size:clamp(20px,2.3vw,31px);font-stretch:75%;font-weight:600;transition:font-stretch .3s,font-weight .3s}
+.rules div:hover h3{font-stretch:105%;font-weight:850}
+.rules p{font-size:16px;max-width:52ch}.rules p+p{color:var(--soft)}
+.limits{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:30px 40px;padding:0;margin:0;list-style:none}
+.limits b{display:block;font:800 21px/1.3 var(--big);font-stretch:85%}
+.limits li{max-width:46ch}
+#notes footer{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center;margin-top:90px;font-size:15px}
+</style>
+<style>
+#about .side{width:390px;gap:13px}#about .menu button{line-height:34px}
+#about h2{font:850 15px/1.4 Geist,system-ui,sans-serif;font-weight:500}
+#me article{display:grid;gap:12px}
+#me p{font-size:16px;line-height:1.5;max-width:42ch}
+#me ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:14.5px;line-height:1.38}
+#me li b{display:block}
+#me li span{color:var(--soft)}
+.links{display:flex;flex-wrap:wrap;gap:12px}
+.links a{background:var(--ink);color:var(--bg);text-decoration:none;font-weight:600;font-size:15px;padding:0 22px;line-height:46px;border-radius:23px}
+.links a:hover{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--ink)}
+#led{font-family:var(--big);font-weight:850;white-space:nowrap;line-height:1.1;overflow:hidden}
+#led span{display:block;width:max-content;transform-origin:0 0}
+</style>
+<section id="about" class="stop"><div class="hold">
+  <div class="side">
+    <h2>Behind the project. Turn the wheel, or pick a word</h2>
+    <div class="menu" id="topics" role="group" aria-label="About the student"></div>
+    <div id="me" aria-live="polite">
+      <article><p>I’m a public policy undergraduate, class of 2029, minoring in law, science and technology. I’ve taken notes in committee rooms at the Georgia House and turned state policy into graphics people can use.</p><p>My interests run from policy analysis to artificial intelligence in governance. This project sits where they meet.</p></article>
+      <article><ul>
+        <li><b>Legislative Intern</b>Georgia House of Representatives <span>January to May 2026. Summarized committee meetings for three members.</span></li>
+        <li><b>Creative Director</b>Karen for Georgia <span>2026 to now. Turn complex state policy into clear, original design.</span></li>
+        <li><b>Campaign Assistant</b>Friends and Neighbors of Mary Frances Williams <span>April to June 2026. Canvassed 500+ residents.</span></li>
+        <li><b>Secretary</b>Executive Governmental Committee, on campus <span>2026 to now. Organize speaker events.</span></li>
+      </ul></article>
+      <article><ul>
+        <li><b>Policy</b>Legislative research and briefings, committee documentation, constituent outreach</li>
+        <li><b>Design and media</b>Photoshop, Premiere Pro, Adobe Express, digital advertising</li>
+        <li><b>Data and tools</b>R, Microsoft Office</li>
+        <li><b>Languages</b>English, and intermediate Spanish</li>
+      </ul></article>
+      <article><p>There’s more about me and my work on my website.</p></article>
+      <article><p>Working on policy, elections or civic technology? I’d like to hear from you.</p></article>
+    </div>
+    <div class="links"><a href="https://lseidel.com" target="_blank" rel="noopener">My website</a><a href="https://www.linkedin.com/in/lily-seidel/" target="_blank" rel="noopener">My LinkedIn</a></div>
+  </div>
+  <div class="strip"><div id="led" aria-hidden="true"><span>Student-led</span></div></div>
+</div></section>
+
+<section id="notes" class="night" style="--bg:#000">
+  <h2>How each rule counts</h2>
+  <div class="rules" id="rules"></div>
+  <h2>What this leaves out</h2>
+  <ul class="limits">
+    <li><b>Strategy</b>Everyone votes honestly for the candidate they agree with most. Real voters often back a likelier winner instead.</li>
+    <li><b>Turnout</b>Everyone votes, and every ballot is complete. In real ranked elections, some ballots run out of choices.</li>
+    <li><b>Everything but two issues</b>Opinions sit on a flat map of public spending and local control. Real choices also turn on trust, identity and events.</li>
+    <li><b>Real maps</b>Districts are equal groups of 41 voters, sorted by one dial. Nobody draws them, so gerrymandering isn’t included.</li>
+    <li><b>Real parties</b>The candidates are named after trees and stand for no one. In the Capitol, each is treated as a party.</li>
+    <li><b>True distances</b>Both buildings follow approximate real proportions. The avenue is shorter and straighter than the one in Washington.</li>
+  </ul>
+  <footer><span style="max-width:60ch">Same ballots is an independent, student-led project. It was directed by a public policy undergraduate, built with Claude, and doesn’t speak for any office, campaign or school.</span><a class="go" href="#start">Back to the start</a></footer>
+</section>
+</main>
+
+<style>
+.tag{position:absolute;left:0;top:0;white-space:nowrap;will-change:transform;color:var(--ink)}
+.tag>span{display:block;transform:translate(-50%,-100%);text-align:center;font-weight:600;font-size:14px;line-height:1.15}
+.tag strong{display:block;font:850 30px/1 var(--big);font-stretch:80%}
+.tag.plain>span{transform:translate(-50%,-50%);font-weight:500;background:var(--bg);padding:3px 10px;border-radius:12px}
+.tag.tip>span{background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:18px;transform:translate(-50%,calc(-100% - 14px));font-weight:500}
+.grip{pointer-events:auto;touch-action:none;cursor:grab;background:none;border:0;padding:0;width:64px;height:100px;margin:-16px 0 0 -32px}
+.grip:active{cursor:grabbing}
+.grip>span{position:absolute;left:50%;top:0;background:var(--ink);color:var(--bg);border-radius:16px;line-height:32px;padding:0 13px;transition:transform .15s}
+.grip:hover>span{transform:translate(-50%,-100%) scale(1.12)}
+.off{visibility:hidden}
+#flat{position:fixed;z-index:1;inset:auto 0 0;padding:10px;text-align:center;font-size:14px}
+@media (max-height:760px) and (min-width:761px){.menu button{font-size:22px;line-height:32px}.side{gap:10px;top:64px}#compare .menu button{font-size:16px;line-height:27px}}
+@media (max-width:980px){header .led{display:none}}
+@media (max-width:760px){
+  header{padding:4px 16px;background:color-mix(in srgb,var(--bg) 97%,transparent)}header .who-by{display:none}header nav{width:100%;justify-content:space-between}
+  #head{top:66px;padding:0 16px}.lead{padding:0 16px;height:auto;top:calc(100svh - 150px);display:grid;gap:12px;justify-items:start}.lead p{font-size:16px;background:color-mix(in srgb,var(--bg) 88%,transparent)}
+  .stop{height:auto;padding-top:55svh;padding-bottom:40svh}
+  .hold{position:relative;height:auto;min-height:0;display:grid;background:var(--bg);pointer-events:auto;padding:12px 16px 26px;gap:20px}
+  .hold::before,.hold::after{display:none}
+  #about .menu button{line-height:42px}
+  .side,#compare .side,#about .side{position:static;width:auto}.strip{position:static;order:-1}
+  .menu button{font-size:26px;line-height:42px}#compare .menu button{width:100%;grid-template-columns:1.25fr 1fr;line-height:42px;font-size:17px}
+  .tag strong{font-size:21px}.tag>span{font-size:13px}.grip>span{line-height:27px;padding:0 9px}
+  .rules div{grid-template-columns:1fr}
+}
+</style>
+<script type="module" src="app.js"></script>
+</body>
+</html>
