@@ -167,7 +167,7 @@ function drawCompare() {
   $('res-one').innerHTML = E.ONE.map(m => { const w = R[m.id].winner; return `<button data-id="${m.id}" aria-pressed="${m.id === S.shown}"><span>${m.name}</span><span class="who" ${w < 0 ? 'style="--c:var(--soft)"' : swatch(w)}>${w < 0 ? 'Nobody' : name(w)}</span></button>`; }).join('');
   $('res-many').innerHTML = E.MANY.map(m => { const r = R[m.id]; return `<button data-id="${m.id}" aria-pressed="${m.id === S.shown}"><span>${m.name}</span><span class="stack" role="img" aria-label="${partyOrder().map(i => name(i) + ' ' + r.seats[i]).join(', ')}">${partyOrder().map(i => `<i style="--c:${ink(i)};width:${r.seats[i] / E.SEATS * 100}%"></i>`).join('')}<u></u></span></button>`; }).join('');
   const f = R[S.shown];
-  if (f.seats) strip('final', partyOrder().map(i => ({ i, share: f.seats[i], label: `${f.seats[i]} seats` })), 104);
+  if (f.seats) strip('final', partyOrder().map(i => ({ i, share: f.seats[i], label: `${f.seats[i]} seat${f.seats[i] === 1 ? '' : 's'}` })), 104);
   else { const st = f.steps[f.steps.length - 1]; if (f.matrix) strip('final', S.cands.map((c, i) => { const won = f.matrix[i].filter((v, j) => j !== i && v > f.matrix[j][i]).length; return { i, share: won, label: `${won} duel${won === 1 ? '' : 's'} won` }; }), 104); else strip('final', st.counts.map((c, i) => ({ i, share: st.out.includes(i) ? 0 : c, label: st.max ? num(c) + ' points' : pc(c / E.N, 1) })), 104); }
 }
 $('rules').innerHTML = ALL.map(m => `<div><h3>${m.name}</h3><p>${HOW[m.id][0]}</p><p>${HOW[m.id][1]}</p></div>`).join('');
